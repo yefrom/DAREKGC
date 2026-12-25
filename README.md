@@ -2,10 +2,10 @@
 
 DARE-KGC builds on [ProgKGC](https://github.com/0214ZhuangLi/ProgKGC) for knowledge graph completion. It trains a text dual encoder first, then incorporates one-hop graph structure.
 
-- **DIRM (DRAM in this code):** self-attention over relation embeddings builds a relation memory. Only inverse queries receive the residual update before graph aggregation. Both prediction directions are trained and evaluated.
-- **BRNQ:** the full method retrieves hard negatives from historical target embeddings by matching the inverse relation, filtering known training facts and ranking candidates with the enhanced query.
+- **DIRM (DRAM in the code)** uses relation self-attention to enhance inverse queries before graph aggregation.
+- **BRNQ** uses the enhanced queries to retrieve hard negatives from a FIFO queue of earlier inverse targets. It matches relations, excludes known training answers and ranks the remaining candidates by similarity. It is inactive at inference.
 
-**This release runs BASE + DIRM only.** BRNQ will be released separately. The commands below do not reproduce full DARE-KGC scores.
+Both the full model and the DIRM-only ablation are implemented. This release does not include the authors' experiment settings or checkpoints.
 
 ## Setup
 
@@ -19,21 +19,14 @@ python -m pip install -r requirements.txt
 
 WN18RR is preprocessed in `WN18RR/`. For FB15k-237, place `train.txt`, `valid.txt`, `test.txt`, `FB15k_mid2name.txt` and `FB15k_mid2description.txt` under `data/FB15k237/`, then run `python preprocess.py --task FB15k237`.
 
-## Train and evaluate
+## Usage
+
+Run `python main.py --help` for the available arguments. Supply your own training options on the command line or in a local `@FILE` (one option and its value per line). Keep this file and checkpoints outside version control.
 
 ```bash
-bash scripts/train_dram.sh WN18RR
-bash scripts/eval.sh checkpoint/WN18RR_DRAM_68/model_last.mdl WN18RR
-
-bash scripts/train_dram.sh FB15k237
-bash scripts/eval.sh checkpoint/FB15k237_DRAM_68/model_last.mdl FB15k237
+bash scripts/train_dare.sh WN18RR @/path/to/full.args
+bash scripts/train_dram.sh WN18RR @/path/to/dirm.args
+bash scripts/eval.sh /path/to/model_last.mdl WN18RR
 ```
 
-| Dataset | Batch size | Epochs | Structure start (zero-based) | Learning rate |
-| --- | ---: | ---: | ---: | ---: |
-| WN18RR | 768 | 50 | 30 | 5e-5 |
-| FB15k-237 | 512 | 10 | 5 | 1e-5 |
-
-Defaults: `bert-base-uncased`, seed 68, two memory heads and residual weight 0.1. For a smaller run, append `--batch-size 64 --model-dir checkpoint/small` to training. Use `--pretrained-model PATH` for a local BERT directory.
-
-Evaluation builds the graph and embedding cache from training triples only. Filtered ranking excludes other known answers across all splits. Graph reranking uses weight 0.05 (5 hops on WN18RR, 2 on FB15k-237). Forward, backward and average metrics are saved beside the checkpoint.
+Replace `WN18RR` with `FB15k237` for the other dataset. Omit queue options from the DIRM-only file. Evaluation builds the graph and cache from training triples and reports forward, backward and average filtered rankings.

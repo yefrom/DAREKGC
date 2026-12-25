@@ -9,3 +9,11 @@ checkpoint/
 *.mdl
 *.log
 .env
+.env.*
+*.args
+private/
+*.pt
+*.pth
+*.safetensors
+metrics_*.json
+eval_*.json

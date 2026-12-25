@@ -1,5 +1,4 @@
 import torch
-import json
 import torch.backends.cudnn as cudnn
 
 from config import args
@@ -16,7 +15,7 @@ def main():
     logger.info("Use {} gpus for training".format(ngpus_per_node))
 
     trainer = Trainer(args, ngpus_per_node=ngpus_per_node)
-    logger.info('Args={}'.format(json.dumps(args.__dict__, ensure_ascii=False, indent=4)))
+    logger.info('Training %s', 'DARE-KGC' if args.use_brnq else 'BASE + DIRM')
     trainer.train_loop()
 
 

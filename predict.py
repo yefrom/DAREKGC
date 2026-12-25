@@ -1,5 +1,4 @@
 import os
-import json
 import tqdm
 import torch
 import torch.utils.data
@@ -57,10 +56,10 @@ class BertPredictor:
     def _setup_args(self):
         for k, v in args.__dict__.items():
             if k not in self.train_args.__dict__:
-                logger.info('Set default attribute: {}={}'.format(k, v))
                 self.train_args.__dict__[k] = v
-        logger.info(
-            'Args used in training: {}'.format(json.dumps(self.train_args.__dict__, ensure_ascii=False, indent=4)))
+        self.train_args.is_test = True
+        if args.pretrained_model:
+            self.train_args.pretrained_model = args.pretrained_model
         if self.train_args.task != args.task:
             raise ValueError("The checkpoint and evaluation dataset must match")
         self.train_args.train_path = args.train_path
