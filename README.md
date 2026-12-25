@@ -5,7 +5,6 @@ DARE-KGC builds on [ProgKGC](https://github.com/0214ZhuangLi/ProgKGC) for knowle
 - **DRAM** uses relation self-attention to enhance inverse queries before graph aggregation.
 - **BRNQ** uses the enhanced queries to retrieve hard negatives from a FIFO queue of earlier inverse targets. It matches relations, excludes known training answers and ranks the remaining candidates by similarity. It is inactive at inference.
 
-Both the full model and the DIRM-only ablation are implemented. This release does not include the authors' experiment settings or checkpoints.
 
 ## Setup
 
