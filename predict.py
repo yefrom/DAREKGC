@@ -25,7 +25,7 @@ class BertPredictor:
 
     def load(self, ckt_path, use_data_parallel=True):  # 默认开启数据并行
         assert os.path.exists(ckt_path)
-        ckt_dict = torch.load(ckt_path, map_location=lambda storage, loc: storage)
+        ckt_dict = torch.load(ckt_path, map_location='cpu', weights_only=True)
         self.train_args.__dict__ = ckt_dict['args']
         self._setup_args()
         build_tokenizer(self.train_args)
@@ -61,22 +61,12 @@ class BertPredictor:
                 self.train_args.__dict__[k] = v
         logger.info(
             'Args used in training: {}'.format(json.dumps(self.train_args.__dict__, ensure_ascii=False, indent=4)))
-        args.model_name = self.train_args.model_name
+        if self.train_args.task != args.task:
+            raise ValueError("The checkpoint and evaluation dataset must match")
+        self.train_args.train_path = args.train_path
+        args.max_num_tokens = self.train_args.max_num_tokens
         args.use_link_graph = self.train_args.use_link_graph
         args.structure_start_epoch = self.train_args.structure_start_epoch
-        args.multi_hop_start_epoch = self.train_args.multi_hop_start_epoch
-        args.use_multi_hop_path = self.train_args.use_multi_hop_path
-        args.path_hops = self.train_args.path_hops
-        args.max_path_hop = self.train_args.max_path_hop
-        args.max_paths_per_entity = self.train_args.max_paths_per_entity
-        args.path_topk = self.train_args.path_topk
-        args.path_score_threshold = self.train_args.path_score_threshold
-        args.path_mode = self.train_args.path_mode
-        args.path_encoder_type = self.train_args.path_encoder_type
-        args.hop_fusion_type = self.train_args.hop_fusion_type
-        args.fusion_type = self.train_args.fusion_type
-        args.use_msc_loss = self.train_args.use_msc_loss
-        args.alpha_msc = self.train_args.alpha_msc
         args.is_test = True
 
     def _get_optimal_batch_size(self, base_batch_size):
@@ -96,7 +86,7 @@ class BertPredictor:
 
         data_loader = torch.utils.data.DataLoader(
             Dataset(path='', examples=examples, task=args.task, args=args),
-            num_workers=min(8, self.device_count * 2),  # 根据GPU数量调整worker数
+            num_workers=min(args.workers, self.device_count * 2),
             batch_size=inference_batch_size,
             collate_fn=collate,
             shuffle=False,
@@ -154,7 +144,7 @@ class BertPredictor:
 
         data_loader = torch.utils.data.DataLoader(
             Dataset(path='', examples=examples, task=args.task, args=args),
-            num_workers=min(8, self.device_count * 2),
+            num_workers=min(args.workers, self.device_count * 2),
             batch_size=entity_batch_size,
             collate_fn=collate,
             shuffle=False,
@@ -190,6 +180,7 @@ class BertPredictor:
 
         return result
 
+    @torch.no_grad()
     def init_Dynamic_cache(self, examples: List[Example]):
         # 根据GPU数量调整batch size
         base_batch_size = 32  # 缓存初始化使用较小的基础batch size
@@ -197,7 +188,7 @@ class BertPredictor:
 
         data_loader = torch.utils.data.DataLoader(
             Dataset(path='', examples=examples, task=args.task, args=args),
-            num_workers=min(4, self.device_count),
+            num_workers=min(args.workers, self.device_count),
             batch_size=cache_batch_size,
             collate_fn=collate,
             shuffle=False,

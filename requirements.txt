@@ -1,0 +1,4 @@
+torch>=2.2,<3
+transformers>=4.40,<4.50
+numpy>=1.23,<2
+tqdm>=4.62

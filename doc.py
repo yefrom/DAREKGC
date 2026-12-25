@@ -4,13 +4,11 @@ import torch
 import torch.utils.data.dataset
 
 from typing import Optional, List
-import random
 from config import args
 from triplet import reverse_triplet
 from triplet_mask import construct_mask, construct_self_negative_mask
-from dict_hub import get_entity_dict, get_link_graph, get_multi_hop_path_graph, get_tokenizer
+from dict_hub import get_entity_dict, get_link_graph, get_tokenizer
 from logger_config import logger
-from collections import defaultdict
 
 entity_dict = get_entity_dict()
 if args.use_link_graph:
@@ -129,69 +127,11 @@ class Dataset(torch.utils.data.dataset.Dataset):
                 else:
                     self.examples.extend(load_data(path))
 
-        self.relation_tails = defaultdict(set)
-        self._build_relation_tails()
-
-    def _build_relation_tails(self):
-
-        for ex in self.examples:
-            r = ex.relation
-            t_id = ex.tail_id
-            self.relation_tails[r].add(t_id)
-
-
-
     def __len__(self):
         return len(self.examples)
 
     def __getitem__(self, index):
-
-        example = self.examples[index]
-
-        K = self.args.rs_negative_K
-        r = example.relation
-        t_id = example.tail_id
-        candidates = list(self.relation_tails[r] - {t_id})
-        sampled_t_ids = random.sample(candidates, min(K, len(candidates))) if candidates else []
-
-        rs_negs = []
-        for tid in sampled_t_ids:
-            t_entity = entity_dict.get_entity_by_id(tid)
-            t_text = _concat_name_desc(t_entity.entity, t_entity.entity_desc)
-            encoded = _custom_tokenize(t_text)
-            rs_negs.append({
-                'input_ids': encoded['input_ids'],
-                'mask': encoded['attention_mask'],
-                'token_type_ids': encoded['token_type_ids']
-            })
-        item = {
-            **example.vectorize(),
-            'rs_negs': rs_negs
-        }
-
-        if self.args.use_multi_hop_path:
-            path_graph = get_multi_hop_path_graph()
-            item['head_multi_hop_paths'] = path_graph.get_paths(
-                entity_id=example.head_id,
-                query_relation=example.relation,
-                path_hops=self.args.path_hops,
-                max_path_hop=self.args.max_path_hop,
-                max_paths_per_entity=self.args.max_paths_per_entity,
-                path_topk=self.args.path_topk,
-                path_score_threshold=self.args.path_score_threshold,
-                path_mode=self.args.path_mode)
-            item['tail_multi_hop_paths'] = path_graph.get_paths(
-                entity_id=example.tail_id,
-                query_relation=example.relation,
-                path_hops=self.args.path_hops,
-                max_path_hop=self.args.max_path_hop,
-                max_paths_per_entity=self.args.max_paths_per_entity,
-                path_topk=self.args.path_topk,
-                path_score_threshold=self.args.path_score_threshold,
-                path_mode=self.args.path_mode)
-
-        return item
-
+        return self.examples[index].vectorize()
 
 
 def load_data(path: str,
@@ -254,44 +194,6 @@ def collate(batch_data: List[dict]) -> dict:
         'triplet_mask': construct_mask(row_exs=batch_exs) if not args.is_test else None,
         'self_negative_mask': construct_self_negative_mask(batch_exs) if not args.is_test else None,
     }
-
-
-    rs_neg_inputs = [ex['rs_negs'] for ex in batch_data]
-    all_rs_negs = []
-    for sample_negs in rs_neg_inputs:
-        all_rs_negs.extend(sample_negs)
-
-
-    if len(all_rs_negs) > 0:
-        rs_neg_ids, rs_neg_mask = to_indices_and_mask(
-            [torch.LongTensor(n['input_ids']) for n in all_rs_negs],
-            pad_token_id=get_tokenizer().pad_token_id
-        )
-        rs_neg_types = to_indices_and_mask(
-            [torch.LongTensor(n['token_type_ids']) for n in all_rs_negs],
-            need_mask=False
-        )
-    else:
-        rs_neg_ids = rs_neg_mask = rs_neg_types = torch.tensor([])
-
-    batch_dict.update({
-        'rs_neg_token_ids': rs_neg_ids,
-        'rs_neg_mask': rs_neg_mask,
-        'rs_neg_token_type_ids': rs_neg_types,
-    })
-
-    if args.use_multi_hop_path:
-        head_paths = [ex.get('head_multi_hop_paths', []) for ex in batch_data]
-        tail_paths = [ex.get('tail_multi_hop_paths', []) for ex in batch_data]
-        batch_dict.update({
-            'head_multi_hop_paths': head_paths,
-            'tail_multi_hop_paths': tail_paths,
-            'head_path_mask': torch.BoolTensor([len(paths) > 0 for paths in head_paths]),
-            'tail_path_mask': torch.BoolTensor([len(paths) > 0 for paths in tail_paths]),
-            'head_path_counts': torch.LongTensor([len(paths) for paths in head_paths]),
-            'tail_path_counts': torch.LongTensor([len(paths) for paths in tail_paths]),
-        })
-
 
     return batch_dict
 
