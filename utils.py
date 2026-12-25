@@ -24,7 +24,7 @@ def delete_old_ckt(path_pattern: str, keep=5):
     files = sorted(glob.glob(path_pattern), key=os.path.getmtime, reverse=True)
     for f in files[keep:]:
         logger.info('Delete old checkpoint {}'.format(f))
-        os.system('rm -f {}'.format(f))
+        os.remove(f)
 
 
 def report_num_trainable_parameters(model: torch.nn.Module) -> int:

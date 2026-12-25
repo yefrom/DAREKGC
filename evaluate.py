@@ -104,7 +104,7 @@ def compute_metrics(hr_tensor: torch.tensor,
                     mask_indices.append(entity_dict.entity_to_idx(e_id))
                 if len(mask_indices) > 0:
                     mask_indices = torch.LongTensor(mask_indices).to(batch_score.device)
-                    batch_score[idx].index_fill_(0, mask_indices, -1)
+                    batch_score[idx].index_fill_(0, mask_indices, -1e4)
 
             batch_sorted_score, batch_sorted_indices = torch.sort(batch_score, dim=-1, descending=True)
             target_rank = torch.nonzero(batch_sorted_indices.eq(batch_target).long(), as_tuple=False)
@@ -151,6 +151,8 @@ def compute_metrics(hr_tensor: torch.tensor,
 def predict_by_split():
     print_gpu_memory("程序开始")
 
+    if not args.eval_model_path:
+        raise ValueError("Specify --eval-model-path for testing")
     assert os.path.exists(args.valid_path)
     assert os.path.exists(args.train_path)
 
@@ -160,8 +162,8 @@ def predict_by_split():
 
     print_gpu_memory("模型加载完成")
 
-    eval_forward = True
-    examples = load_data(args.valid_path, add_forward_triplet=eval_forward, add_backward_triplet=not eval_forward)
+    # Held-out facts are for filtered ranking, not graph features or cache entries.
+    examples = load_data(args.train_path)
 
     print_gpu_memory("数据加载完成")
 
