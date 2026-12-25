@@ -9,6 +9,7 @@ from typing import Dict, List
 from transformers import AutoModel, AutoConfig
 from dict_hub import get_cotail_graph, get_dynamic_cache
 from triplet_mask import construct_mask
+from brnq import BackwardNegativeQueue
 import torch.nn.functional as F
 
 
@@ -131,6 +132,10 @@ class DRAM(nn.Module):
         self.relation_memory_norm1 = nn.LayerNorm(self.config.hidden_size)
         self.relation_memory_norm2 = nn.LayerNorm(self.config.hidden_size)
         self.relation_memory_dropout = nn.Dropout(args.dropout)
+        self.brnq = None
+        if getattr(args, 'use_brnq', False) and not args.is_test:
+            self.brnq = BackwardNegativeQueue(
+                args.brnq_size, args.brnq_topk, args.brnq_weight, self.config.hidden_size)
 
     def _build_relation_vocab(self) -> Dict[str, int]:
         relations = {'<unk>'}
@@ -250,6 +255,13 @@ class DRAM(nn.Module):
             self_negative_mask = batch_dict['self_negative_mask']
             self_neg_logits.masked_fill_(~self_negative_mask, -1e4)
             logits = torch.cat([logits, self_neg_logits.unsqueeze(1)], dim=-1)
+
+        if self.training and self.brnq is not None:
+            extra = self.brnq(hr_vector, tail_vector, batch_dict['batch_data'],
+                              self.log_inv_t.exp(), construct_mask)
+            if extra is not None:
+                logits = torch.cat([logits, extra], dim=-1)
+
         result = {'logits': logits,
                   'labels': labels,
                   'inv_t': self.log_inv_t.detach().exp(),
