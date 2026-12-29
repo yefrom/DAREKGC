@@ -24,7 +24,7 @@ The offline CPU smoke test uses a tiny random BERT and synthetic triples. It che
 
 ## Train and evaluate
 
-The dataset files follow the [ProgKGC training scripts](https://github.com/0214ZhuangLi/ProgKGC/tree/4e1af60c877895d56cb241b1af1072db8dfa9485/scripts) with DIRM and optional BRNQ. The first run downloads BERT; use `--pretrained-model /path/to/bert` for a local copy. Seed 42 is an example.
+
 
 ```bash
 bash scripts/train_dare.sh WN18RR @configs/wn18rr.args @configs/brnq.args --seed 42
@@ -33,10 +33,6 @@ bash scripts/train_dare.sh FB15k237 @configs/fb15k237.args @configs/brnq.args --
 bash scripts/eval.sh checkpoint/WN18RR_DARE/model_last.mdl WN18RR
 ```
 
-With or without preset files, DIRM and one-hop aggregation start at epoch index 30 for WN18RR and 5 for FB15k-237 (zero-based). For shorter runs, set `--structure-start-epoch` below `--epochs`.
-
-The WN18RR preset uses a batch size of 512. Append `--batch-size 768` to match the batch size reported in DARE-KGC.
-
-For paired FB15k-237 runs use the same batch size and seed for both scripts (64/128/256/512; seeds 68/5/928). Use a separate `--model-dir` per run. The DIRM-only script takes no queue options. Default outputs are in `checkpoint/<task>_DARE/` or `checkpoint/<task>_DRAM/`; evaluation writes forward, backward and average metrics beside the selected checkpoint.
+Default outputs are in `checkpoint/<task>_DARE/` or `checkpoint/<task>_DRAM/`; evaluation writes forward, backward and average metrics beside the selected checkpoint.
 
 For a lower-memory start, omit the `@configs/...` files or override `--batch-size` and `--workers`. These changes are not equivalent to the reported runs. See `python main.py --help` for all options.
