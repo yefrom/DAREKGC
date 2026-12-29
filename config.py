@@ -24,9 +24,9 @@ parser.add_argument('--data-dir', help='Directory containing the preprocessed sp
 parser.add_argument('--model-dir', help='Checkpoint directory')
 parser.add_argument('--eval-model-path', help='Checkpoint for filtered test ranking')
 parser.add_argument('--batch-size', type=int, default=32)
-parser.add_argument('--epochs', type=int, default=10)
+parser.add_argument('--epochs', type=int, help='Training epochs (default: WN18RR 50, FB15k237 10)')
 parser.add_argument('--structure-start-epoch', type=int,
-                    help='Zero-based start of DIRM and one-hop GNN (default: epochs // 2)')
+                    help='Zero-based start of DIRM and one-hop GNN (default: WN18RR 30, FB15k237 5)')
 parser.add_argument('--lr', type=float, default=2e-5)
 parser.add_argument('--seed', type=int)
 parser.add_argument('--workers', type=int, default=0)
@@ -85,8 +85,10 @@ if not args.is_test:
     # Evaluation inherits the model ID from the checkpoint unless explicitly overridden.
     if args.pretrained_model is None:
         args.pretrained_model = 'bert-base-uncased'
+    if args.epochs is None:
+        args.epochs = 50 if wn else 10
     if args.structure_start_epoch is None:
-        args.structure_start_epoch = args.epochs // 2
+        args.structure_start_epoch = 30 if wn else 5
     positive = ['batch_size', 'epochs', 'lr', 'grad_clip', 't', 'max_num_tokens',
                 'relation_memory_heads', 'relation_memory_weight']
     queue_defaults = {'brnq_size': 2048, 'brnq_topk': 32, 'brnq_weight': 0.5}
@@ -103,7 +105,8 @@ if not args.is_test:
     if args.batch_size < 3 or args.pre_batch < 0 or args.weight_decay < 0 or not 0 <= args.dropout < 1:
         parser.error('Invalid batch size, pre-batch count, weight decay or dropout.')
     if not 0 <= args.structure_start_epoch < args.epochs:
-        parser.error('The training schedule must include the DRAM stage.')
+        parser.error(f'--structure-start-epoch must be between 0 and {args.epochs - 1} '
+                     f'for --epochs {args.epochs}.')
 
 args.data_dir = args.data_dir or (args.task if wn else os.path.join('data', args.task))
 args.train_path = os.path.join(args.data_dir, 'train.txt.json')

@@ -1,6 +1,7 @@
 @configs/common.args
 --batch-size 512
 --epochs 10
+--structure-start-epoch 5
 --max-to-keep 5
 --lr 1e-5
 --pre-batch 2

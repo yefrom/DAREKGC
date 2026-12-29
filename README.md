@@ -33,10 +33,9 @@ bash scripts/train_dare.sh FB15k237 @configs/fb15k237.args @configs/brnq.args --
 bash scripts/eval.sh checkpoint/WN18RR_DARE/model_last.mdl WN18RR
 ```
 
-To use the training schedules reported in DARE-KGC instead of the upstream schedules, append the corresponding overrides (epoch indices start at zero):
+With or without preset files, DIRM and one-hop aggregation start at epoch index 30 for WN18RR and 5 for FB15k-237 (zero-based). For shorter runs, set `--structure-start-epoch` below `--epochs`.
 
-- WN18RR: `--batch-size 768 --structure-start-epoch 30`
-- FB15k-237: `--epochs 10 --structure-start-epoch 5`
+The WN18RR preset uses a batch size of 512. Append `--batch-size 768` to match the batch size reported in DARE-KGC.
 
 For paired FB15k-237 runs use the same batch size and seed for both scripts (64/128/256/512; seeds 68/5/928). Use a separate `--model-dir` per run. The DIRM-only script takes no queue options. Default outputs are in `checkpoint/<task>_DARE/` or `checkpoint/<task>_DRAM/`; evaluation writes forward, backward and average metrics beside the selected checkpoint.
 

@@ -42,7 +42,7 @@ def check(folder, task, queue):
     subprocess.run([sys.executable, 'main.py', f'@configs/{task.lower()}.args',
                     *common, *variant, '--model-dir', str(output), '--pretrained-model',
                     str(folder), '--seed', '42', '--epochs', '2', '--workers', '0',
-                    '--batch-size', '4'], cwd=ROOT, env=env, check=True)
+                    '--structure-start-epoch', '1', '--batch-size', '4'], cwd=ROOT, env=env, check=True)
     checkpoint = output / 'model_last.mdl'
     subprocess.run([sys.executable, 'evaluate.py', *common, '--eval-model-path',
                     str(checkpoint)], cwd=ROOT, env=env, check=True)
