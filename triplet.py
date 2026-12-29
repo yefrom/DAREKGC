@@ -112,7 +112,8 @@ class CoTailGraph:
 
     def get_cotail_neighbors(self, entity_id):
         """获取与指定实体直接相连的一阶邻居实体"""
-        return list(self.adjacency.get(entity_id, set()))
+        # Align neighbor order across processes and Python hash seeds.
+        return sorted(self.adjacency.get(entity_id, ()))
 
 
 class DynamicCache:

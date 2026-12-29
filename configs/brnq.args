@@ -1,0 +1,3 @@
+--brnq-size 2048
+--brnq-topk 32
+--brnq-weight 0.5

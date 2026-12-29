@@ -1,0 +1,7 @@
+@configs/common.args
+--batch-size 512
+--epochs 11
+--max-to-keep 5
+--lr 1e-5
+--pre-batch 2
+--pre-batch-weight 0.5

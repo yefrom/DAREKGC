@@ -11,6 +11,10 @@ checkpoint/
 .env
 .env.*
 *.args
+!configs/common.args
+!configs/wn18rr.args
+!configs/fb15k237.args
+!configs/brnq.args
 private/
 *.pt
 *.pth

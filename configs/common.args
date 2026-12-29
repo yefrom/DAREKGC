@@ -1,0 +1,20 @@
+# ProgKGC training options plus DIRM. Run from the repository root.
+--pretrained-model bert-base-uncased
+--pooling mean
+--workers 4
+--use-link-graph
+--dropout 0.1
+--max-num-tokens 50
+--weight-decay 1e-4
+--lr-scheduler linear
+# Trainer caps warmup at 10% of the training steps.
+--warmup 400
+--grad-clip 10
+--use-amp
+--finetune-t
+--t 0.05
+--additive-margin 0.02
+--use-self-negative
+--structure-start-epoch 1
+--relation-memory-heads 2
+--relation-memory-weight 0.1
